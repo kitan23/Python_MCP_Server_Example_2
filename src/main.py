@@ -4,6 +4,7 @@ A Model Context Protocol server for serving and querying documentation
 """
 
 import os
+import sys
 import hashlib
 from pathlib import Path
 from typing import Optional, Dict, List, Any
@@ -11,6 +12,7 @@ from datetime import datetime
 from collections import defaultdict
 import time
 from dotenv import load_dotenv
+
 from mcp.server.fastmcp import FastMCP
 
 # Load environment variables - try multiple locations
@@ -19,8 +21,24 @@ if env_path.exists():
     load_dotenv(env_path)
 load_dotenv()  # Also load .env if exists
 
+# Get port from environment or command line args
+port = int(os.environ.get('PORT', '8080'))
+for i, arg in enumerate(sys.argv):
+    if arg == '--port' and i + 1 < len(sys.argv):
+        port = int(sys.argv[i + 1])
+        break
+
+# Get host from environment or command line args
+host = os.environ.get('HOST', '0.0.0.0')
+for i, arg in enumerate(sys.argv):
+    if arg == '--host' and i + 1 < len(sys.argv):
+        host = sys.argv[i + 1]
+        break
+
 mcp = FastMCP(
     name='Documentation Server',
+    host=host,
+    port=port,
     instructions="""This MCP server provides access to documentation files with AI-powered search and Q&A capabilities.
     
 Available tools:
@@ -498,7 +516,7 @@ def main():
     parser = argparse.ArgumentParser(description='Dedalus Documentation MCP Server')
     parser.add_argument('--port', type=int, help='Port for HTTP transport')
     parser.add_argument(
-        '--host', type=str, default='127.0.0.1', help='Host for HTTP transport'
+        '--host', type=str, default='0.0.0.0', help='Host for HTTP transport'
     )
     parser.add_argument('--stdio', action='store_true', help='Force STDIO transport')
     parser.add_argument('--test', action='store_true', help='Test mode')
@@ -524,14 +542,13 @@ def main():
         return 0
 
     # Determine transport mode
-    if args.port and not args.stdio:
-        # HTTP transport - set port via environment variable
-        import os
-
-        os.environ['PORT'] = str(args.port)
-        os.environ['HOST'] = args.host
-        print(f'Starting HTTP server on {args.host}:{args.port}')
-        print(f'MCP endpoint: http://{args.host}:{args.port}/mcp')
+    # Note: port and host are already configured in the FastMCP instance above
+    if (args.port or os.environ.get('PORT')) and not args.stdio:
+        # HTTP transport mode
+        actual_host = host if not args.host else args.host
+        actual_port = port if not args.port else args.port
+        print(f'Starting HTTP server on {actual_host}:{actual_port}')
+        print(f'MCP endpoint: http://{actual_host}:{actual_port}/mcp')
         mcp.run(transport='streamable-http')
     else:
         # STDIO transport (default for MCP)
