@@ -2,6 +2,10 @@
 
 An MCP server for serving and querying documentation with AI capabilities. Built for the YC Agents Hackathon.
 
+<a href="https://glama.ai/mcp/servers/@kitan23/Python_MCP_Server_Example_2">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@kitan23/Python_MCP_Server_Example_2/badge" alt="Dedalus Documentation Server MCP server" />
+</a>
+
 ## Quick Start (Local Development)
 
 ```bash
